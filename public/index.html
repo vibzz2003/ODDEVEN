@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gully Odd Even Cricket</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="stadium" aria-hidden="true">
+    <div class="light left"></div><div class="light right"></div>
+    <div class="crowd"></div><div class="ground"><div class="pitch"></div></div>
+  </div>
+
+  <header>
+    <h1><span>Odd</span> <span>Even</span> Cricket</h1>
+    <div class="tools">
+      <button id="soundBtn" class="icon" aria-label="Toggle sound">🔊</button>
+      <button id="themeBtn" class="icon" aria-label="Toggle light or dark mode">🌓</button>
+    </div>
+  </header>
+
+  <p id="banner" class="banner" role="status" hidden></p>
+
+  <main>
+    <section id="home" class="screen card">
+      <label>Your name<input id="name" maxlength="16" placeholder="Guest" autocomplete="nickname"></label>
+      <fieldset>
+        <legend>Overs per side</legend>
+        <label class="chip"><input type="radio" name="overs" value="1" checked><span>1</span></label>
+        <label class="chip"><input type="radio" name="overs" value="2"><span>2</span></label>
+        <label class="chip"><input type="radio" name="overs" value="5"><span>5</span></label>
+      </fieldset>
+      <button id="createBtn" class="primary">Create room</button>
+      <div class="or">or join a friend</div>
+      <form id="joinForm" class="row">
+        <input id="code" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code">
+        <button class="secondary">Join</button>
+      </form>
+      <button id="statsBtn" class="link">Scores &amp; leaderboard</button>
+    </section>
+
+    <section id="stats" class="screen card" hidden>
+      <h2>Your record</h2>
+      <p id="myStats"></p>
+      <ul id="history" class="list"></ul>
+      <h2>Leaderboard</h2>
+      <ol id="leaderboard" class="list"></ol>
+      <button id="backBtn" class="secondary">Back</button>
+    </section>
+
+    <section id="lobby" class="screen card" hidden>
+      <p>Share this private code with your friend</p>
+      <div id="roomCode" class="code"></div>
+      <button id="copyBtn" class="secondary">Copy code</button>
+      <p class="muted waiting">Waiting for them to walk in…</p>
+      <button class="link leave">Leave room</button>
+    </section>
+
+    <section id="game" class="screen" hidden>
+      <div class="scoreboard">
+        <div class="team" id="meCard"><b></b><strong></strong><small></small></div>
+        <div class="middle"><span id="overText"></span><span id="targetText"></span></div>
+        <div class="team" id="themCard"><b></b><strong></strong><small></small></div>
+      </div>
+      <div id="timeline" class="timeline"></div>
+
+      <div class="stage card">
+        <div class="timer"><div id="timerBar"></div></div>
+        <h2 id="headline"></h2>
+        <p id="subline" class="muted"></p>
+        <div id="coin" class="coin" hidden>🪙</div>
+        <div id="hands" class="hands" hidden>
+          <div><span id="myHand" class="hand"></span><small>You</small></div>
+          <div><span id="theirHand" class="hand"></span><small id="theirName"></small></div>
+        </div>
+        <div id="choices" class="row" hidden></div>
+        <div id="tiles" class="tiles" hidden></div>
+      </div>
+      <button class="link leave">Forfeit and leave</button>
+    </section>
+
+    <section id="result" class="screen card" hidden>
+      <div id="trophy" class="trophy"></div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultDetail"></p>
+      <button id="rematchBtn" class="primary">Rematch</button>
+      <button class="link leave">Back to home</button>
+    </section>
+  </main>
+
+  <div id="overlay" class="overlay" aria-hidden="true"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
