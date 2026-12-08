@@ -90,7 +90,7 @@ main { width: 100%; max-width: 460px; margin-top: 16px; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 700; }
 button:disabled { cursor: default; opacity: 0.55; }
-button:focus-visible, input:focus-visible, .chip input:focus-visible + span { outline: 3px solid var(--pink); outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
 .primary { background: linear-gradient(135deg, var(--saffron), var(--pink)); color: #fff; }
 .secondary { background: var(--green); color: #fff; }
 .link { background: none; text-decoration: underline; color: var(--muted); font-weight: 500; }
@@ -99,21 +99,14 @@ button:focus-visible, input:focus-visible, .chip input:focus-visible + span { ou
 .tools { display: flex; gap: 6px; }
 
 label { display: block; text-align: left; font-weight: 700; }
-input:not([type='radio']) {
+input {
   width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 12px;
   border: 2px solid #8886; background: transparent;
 }
-fieldset { border: 0; padding: 0; display: flex; gap: 8px; align-items: center; justify-content: center; }
-legend { font-weight: 700; margin-bottom: 6px; width: 100%; }
-.chip { position: relative; }
-.chip input { position: absolute; opacity: 0; }
-.chip span { display: block; padding: 8px 22px; border-radius: 999px; border: 2px solid var(--saffron); cursor: pointer; }
-.chip input:checked + span { background: var(--saffron); color: #fff; }
 .or { color: var(--muted); }
 .row { display: flex; gap: 10px; justify-content: center; }
 #joinForm input { margin: 0; text-transform: uppercase; letter-spacing: 3px; text-align: center; }
 .code { font-size: 2.6rem; font-weight: 800; letter-spacing: 8px; color: var(--pink); user-select: all; }
-.waiting { animation: pulse 1.4s infinite; }
 .list { text-align: left; padding-left: 22px; max-height: 180px; overflow-y: auto; }
 
 .scoreboard {
@@ -168,10 +161,23 @@ legend { font-weight: 700; margin-bottom: 6px; width: 100%; }
 
 @keyframes pop { from { transform: scale(0.2); } 70% { transform: scale(1.15); } }
 @keyframes spin { to { transform: rotateY(360deg); } }
-@keyframes pulse { 50% { opacity: 0.35; } }
 @keyframes shout { 0% { transform: scale(0.2); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
 @keyframes shake { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } 15%, 35%, 55% { transform: translateX(-14px) rotate(-4deg); } 25%, 45%, 65% { transform: translateX(14px) rotate(4deg); } }
 @keyframes fall { to { transform: translateY(105vh) rotate(540deg); } }
+
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.squad { display: flex; flex-direction: column; gap: 6px; border: 2px solid #8884; border-radius: 12px; padding: 8px; min-width: 0; }
+.squad h3 { font-size: 0.95rem; }
+.squad ul { list-style: none; padding: 0; flex: 1; min-height: 5.6em; overflow-wrap: anywhere; }
+.squad button { padding: 8px; background: #8883; }
+.option { border: 2px solid var(--saffron); background: none; }
+.option.on { background: var(--saffron); color: #fff; opacity: 1; }
+.crease { text-align: center; margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--card); font-weight: 700; white-space: pre-wrap; }
+.chat { margin-top: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.chat ul { list-style: none; padding: 0; height: 120px; overflow-y: auto; overflow-wrap: anywhere; }
+.chat input { margin: 0; min-width: 0; }
+.chat b.t0 { color: var(--saffron); }
+.chat b.t1 { color: var(--green); }
 
 @media (orientation: landscape) and (max-height: 500px) {
   main, header { max-width: 640px; }
@@ -179,6 +185,6 @@ legend { font-weight: 700; margin-bottom: 6px; width: 100%; }
   .tiles { grid-template-columns: repeat(6, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .coin, .waiting, .hand, .trophy, .confetti { animation: none; }
+  .coin, .hand, .trophy, .confetti { animation: none; }
   .confetti { display: none; }
 }

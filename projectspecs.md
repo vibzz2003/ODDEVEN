@@ -79,3 +79,17 @@ online chat
 ## 8. Open questions / notes
 
 -
+
+
+## 9. V2:
+
+now we have to do the v2 version
+1. Multiple people can join, where teams can be formed
+2. Max number of people in one team is 4
+3. when one person gets bowled out, the next persin comes to play
+4. for people of 3 in a team, there will be multiple of 3 overs, at max 3 * 2 ( just an example ) applies to n ( 1, 2, 3, 4)
+5. till a person gets bowling/ batting, they spectate
+6. it also has a chat box whde they chat with each other
+
+## 10. v3:
+will make it after v2

@@ -1,6 +1,6 @@
 # Odd Even Cricket
 
-Two-player online hand cricket in the browser. Spec: [projectspecs.md](projectspecs.md).
+Online team hand cricket for 2 to 8 players, in the browser. Spec: [projectspecs.md](projectspecs.md).
 
 ## Run
 
@@ -10,17 +10,21 @@ npm start          # http://localhost:3000
 npm test
 ```
 
-To play against yourself, open two tabs. Create a room in one and join with the code in the other.
+To try it alone, open two tabs. Create a room in one, join with the code in the other, then press Start.
 A friend on the same Wi-Fi can open `http://<your-mac-ip>:3000`.
 
 ## Rules as built
 
-- Toss: one player calls odd or even, both pick 1-6, the sum decides.
-- Each side has one wicket and 1, 2 or 5 overs (host chooses).
+- Teams of 1 to 4. Both teams must be the same size. The host starts the match.
+- Overs per innings: team size x 1 or x 2 (host chooses).
+- One batter at a time; the next comes in on a wicket. The innings ends when all are out or the overs are done.
+- Bowlers change every over, in the order they joined. Everyone else spectates.
+- Toss: the captains (first in each team) play odd or even on the sum.
 - Different numbers: the batter's number is scored. Same number: out.
 - 5 seconds per ball. Batter late: run out. Only the bowler late: the batter's runs count.
-- Toss and bat/bowl choices have 10 seconds, then a choice is made automatically.
-- Disconnect: 5 seconds to reconnect (the ball timer keeps running), then the other player wins.
+- Disconnect: 5 seconds to reconnect, then the team plays on without them. An empty team forfeits.
+- Chat is shared by everyone in the room and is not saved after the room closes.
+- Rematch needs everyone still in the room.
 
 ## Layout
 

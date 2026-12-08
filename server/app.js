@@ -3,7 +3,6 @@ import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import { readFile } from 'node:fs/promises';
 import { WebSocketServer } from 'ws';
 import { Room, DEFAULT_TIMINGS } from './room.js';
-import { OVER_OPTIONS } from './match.js';
 import { Store } from './store.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
@@ -139,8 +138,7 @@ export function createApp({
           if (room) room.leave(guest.id);
           if (rooms.size >= MAX_ROOMS) return fail('Server is full, try again soon.');
           guest.name = cleanName(msg.name);
-          const overs = OVER_OPTIONS.includes(msg.overs) ? msg.overs : OVER_OPTIONS[0];
-          const created = new Room(newCode(), overs, roomOptions);
+          const created = new Room(newCode(), roomOptions);
           rooms.set(created.code, created);
           created.join({ ...guest }, send);
           break;
@@ -149,7 +147,7 @@ export function createApp({
           const found = rooms.get(String(msg.code ?? '').toUpperCase().trim());
           if (!found) return fail('No room with that code.');
           if (found === room) return;
-          if (found.seats.length >= 2) return fail('That room is already full.');
+          if (found.joinError()) return fail(found.joinError());
           if (room) room.leave(guest.id);
           guest.name = cleanName(msg.name);
           found.join({ ...guest }, send);

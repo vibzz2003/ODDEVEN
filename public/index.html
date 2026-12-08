@@ -25,12 +25,6 @@
   <main>
     <section id="home" class="screen card">
       <label>Your name<input id="name" maxlength="16" placeholder="Guest" autocomplete="nickname"></label>
-      <fieldset>
-        <legend>Overs per side</legend>
-        <label class="chip"><input type="radio" name="overs" value="1" checked><span>1</span></label>
-        <label class="chip"><input type="radio" name="overs" value="2"><span>2</span></label>
-        <label class="chip"><input type="radio" name="overs" value="5"><span>5</span></label>
-      </fieldset>
       <button id="createBtn" class="primary">Create room</button>
       <div class="or">or join a friend</div>
       <form id="joinForm" class="row">
@@ -50,10 +44,16 @@
     </section>
 
     <section id="lobby" class="screen card" hidden>
-      <p>Share this private code with your friend</p>
+      <p>Share this private code with your friends</p>
       <div id="roomCode" class="code"></div>
       <button id="copyBtn" class="secondary">Copy code</button>
-      <p class="muted waiting">Waiting for them to walk in…</p>
+      <div class="teams">
+        <div class="squad"><h3>🟠 Team Saffron</h3><ul id="team0"></ul><button class="join" data-team="0">Join Saffron</button></div>
+        <div class="squad"><h3>🟢 Team Green</h3><ul id="team1"></ul><button class="join" data-team="1">Join Green</button></div>
+      </div>
+      <div id="overs" class="row"></div>
+      <button id="startBtn" class="primary">Start match</button>
+      <p id="lobbyHint" class="muted"></p>
       <button class="link leave">Leave room</button>
     </section>
 
@@ -64,6 +64,7 @@
         <div class="team" id="themCard"><b></b><strong></strong><small></small></div>
       </div>
       <div id="timeline" class="timeline"></div>
+      <p id="crease" class="crease" hidden></p>
 
       <div class="stage card">
         <div class="timer"><div id="timerBar"></div></div>
@@ -71,8 +72,8 @@
         <p id="subline" class="muted"></p>
         <div id="coin" class="coin" hidden>🪙</div>
         <div id="hands" class="hands" hidden>
-          <div><span id="myHand" class="hand"></span><small>You</small></div>
-          <div><span id="theirHand" class="hand"></span><small id="theirName"></small></div>
+          <div><span id="leftHand" class="hand"></span><small id="leftName"></small></div>
+          <div><span id="rightHand" class="hand"></span><small id="rightName"></small></div>
         </div>
         <div id="choices" class="row" hidden></div>
         <div id="tiles" class="tiles" hidden></div>
@@ -84,8 +85,17 @@
       <div id="trophy" class="trophy"></div>
       <h2 id="resultTitle"></h2>
       <p id="resultDetail"></p>
+      <ul id="scorecard" class="list"></ul>
       <button id="rematchBtn" class="primary">Rematch</button>
       <button class="link leave">Back to home</button>
+    </section>
+
+    <section id="chat" class="card chat" hidden>
+      <ul id="messages" aria-live="polite"></ul>
+      <form id="chatForm" class="row">
+        <input id="chatInput" maxlength="200" placeholder="Say something…" autocomplete="off" aria-label="Chat message">
+        <button class="secondary">Send</button>
+      </form>
     </section>
   </main>
 

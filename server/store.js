@@ -27,25 +27,30 @@ export class Store {
     return p;
   }
 
+  // guests is indexed by seat; match.squads says who played on which team.
   record(guests, match) {
-    const scores = [0, 1].map((seat) => match.innings.find((i) => i.batter === seat)?.runs ?? 0);
-    guests.forEach((guest, seat) => {
-      const p = this.player(guest);
-      const { winner, reason } = match.result;
-      const outcome = winner === null ? 'tied' : winner === seat ? 'won' : 'lost';
-      p.played += 1;
-      p[outcome] += 1;
-      p.runs += scores[seat];
-      p.best = Math.max(p.best, scores[seat]);
-      p.history.unshift({
-        opponent: guests[1 - seat].name,
-        outcome,
-        reason,
-        runs: scores[seat],
-        opponentRuns: scores[1 - seat],
-        at: Date.now()
-      });
-      p.history.length = Math.min(p.history.length, HISTORY_LIMIT);
+    const { winner, reason } = match.result;
+    const total = (team) => match.innings.find((i) => i.team === team)?.runs ?? 0;
+    match.squads.forEach((squad, team) => {
+      for (const seat of squad) {
+        const left = !match.active[team].includes(seat);
+        const outcome = left ? 'lost' : winner === null ? 'tied' : winner === team ? 'won' : 'lost';
+        const runs = match.innings.find((i) => i.team === team)?.scores[seat] ?? 0;
+        const p = this.player(guests[seat]);
+        p.played += 1;
+        p[outcome] += 1;
+        p.runs += runs;
+        p.best = Math.max(p.best, runs);
+        p.history.unshift({
+          opponent: match.squads[1 - team].map((s) => guests[s].name).join(', '),
+          outcome,
+          reason,
+          runs: total(team),
+          opponentRuns: total(1 - team),
+          at: Date.now()
+        });
+        p.history.length = Math.min(p.history.length, HISTORY_LIMIT);
+      }
     });
     this.save();
   }

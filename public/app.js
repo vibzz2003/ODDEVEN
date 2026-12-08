@@ -8,8 +8,11 @@ let state = null;
 let retry = 500;
 let lastEvent = '';
 
+const TEAMS = ['Saffron', 'Green'];
+
 function show(screen) {
   for (const id of SCREENS) $(id).hidden = id !== screen;
+  $('chat').hidden = !state || screen === 'home' || screen === 'stats';
 }
 
 function banner(text) {
@@ -53,7 +56,13 @@ function connect() {
       render();
     } else if (msg.type === 'left') {
       state = null;
+      $('chat').hidden = true;
       if ($('stats').hidden) show('home');
+    } else if (msg.type === 'chatlog') {
+      $('messages').replaceChildren();
+      msg.messages.forEach(addMessage);
+    } else if (msg.type === 'chat') {
+      addMessage(msg.message);
     } else if (msg.type === 'stats') {
       renderStats(msg);
     } else if (msg.type === 'error') {
@@ -71,16 +80,63 @@ function connect() {
 
 // ---------- rendering ----------
 
-const scoreOf = (seat) => state.innings.find((i) => i.batter === seat);
+const inningsOf = (team) => state.innings.find((i) => i.team === team);
+const nameOf = (seat) => (seat === state.you ? 'You' : state.players[seat]?.name ?? '');
 
-function teamCard(node, seat, label) {
-  const inn = scoreOf(seat);
+function addMessage({ name, team, text }) {
+  const li = el('li');
+  li.append(el('b', `${name}: `, `t${team}`), text);
+  $('messages').append(li);
+  while ($('messages').children.length > 50) $('messages').firstChild.remove();
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+function teamCard(node, team, label) {
+  const inn = inningsOf(team);
   const current = state.innings.at(-1);
   const [name, score, role] = node.children;
   name.textContent = label;
-  score.textContent = inn ? `${inn.runs}${inn.out ? '/1' : ''}` : '–';
-  role.textContent = current ? (current.batter === seat ? '🏏 batting' : '🔴 bowling') : '';
-  node.classList.toggle('batting', current?.batter === seat);
+  score.textContent = inn ? `${inn.runs}/${inn.wickets}` : '–';
+  role.textContent = current ? (current.team === team ? '🏏 batting' : '🔴 bowling') : '';
+  node.classList.toggle('batting', current?.team === team);
+}
+
+function renderLobby() {
+  const { players, you, host, oversEach, canStart } = state;
+  const isHost = you === host;
+  $('roomCode').textContent = state.code;
+  const sizes = [0, 1].map((t) => players.filter((p) => p.team === t).length);
+  for (const team of [0, 1]) {
+    $(`team${team}`).replaceChildren(
+      ...players.flatMap((p, i) =>
+        p.team === team
+          ? [el('li', `${p.name}${i === you ? ' (you)' : ''}${i === host ? ' ⭐' : ''}${p.connected ? '' : ' …'}`)]
+          : []
+      )
+    );
+  }
+  for (const b of document.querySelectorAll('.join')) {
+    const team = Number(b.dataset.team);
+    b.hidden = players[you].team === team;
+    b.disabled = sizes[team] >= 4;
+  }
+  const size = canStart ? sizes[0] : null;
+  $('overs').replaceChildren(
+    ...[1, 2].map((each) => {
+      const overs = size ? size * each : null;
+      const label = overs ? `${overs} over${overs > 1 ? 's' : ''}` : `${each} per player`;
+      const b = el('button', label, each === oversEach ? 'option on' : 'option');
+      b.disabled = !isHost;
+      b.onclick = () => send({ type: 'overs', each });
+      return b;
+    })
+  );
+  $('startBtn').hidden = !isHost;
+  $('startBtn').disabled = !canStart;
+  $('lobbyHint').textContent = !canStart
+    ? 'Both teams need the same number of players (1 to 4).'
+    : isHost ? 'Ready when you are.' : `Waiting for ${players[host].name} to start…`;
+  show('lobby');
 }
 
 function buttons(list) {
@@ -129,27 +185,26 @@ function celebrate(text, kind) {
 }
 
 function render() {
-  const { phase, you, players } = state;
-  const them = 1 - you;
-  const opponent = players[them]?.name ?? 'Friend';
+  const { phase, you, players, pickers, reveal } = state;
+  const myTeam = players[you].team;
+  const theirTeam = 1 - myTeam;
 
   // Only restart animations and sounds when something new happens.
-  const event = `${state.code}:${phase}:${state.innings.length}:${state.innings.at(-1)?.balls ?? 0}`;
+  const inn = state.innings.at(-1);
+  const event = `${state.code}:${phase}:${state.innings.length}:${inn?.balls ?? 0}:${inn?.wickets ?? 0}`;
   const fresh = event !== lastEvent;
   lastEvent = event;
 
-  banner(players[them] && !players[them].connected && phase !== 'result' ? `${opponent} lost connection…` : '');
+  const dropped = players.filter((p) => !p.connected && !p.gone).map((p) => p.name);
+  banner(dropped.length && phase !== 'result' ? `${dropped.join(', ')} lost connection…` : '');
 
-  if (phase === 'lobby') {
-    $('roomCode').textContent = state.code;
-    return show('lobby');
-  }
-  if (phase === 'result') return renderResult(fresh, opponent);
+  if (phase === 'lobby') return renderLobby();
+  if (phase === 'result') return renderResult(fresh);
   show('game');
 
-  teamCard($('meCard'), you, 'You');
-  teamCard($('themCard'), them, opponent);
-  const inn = state.innings.at(-1);
+  const solo = players.length === 2;
+  teamCard($('meCard'), myTeam, solo ? 'You' : `${TEAMS[myTeam]} (you)`);
+  teamCard($('themCard'), theirTeam, solo ? players[1 - you].name : TEAMS[theirTeam]);
   $('overText').textContent = inn
     ? `Over ${Math.floor(inn.balls / 6)}.${inn.balls % 6} of ${state.overs}`
     : `${state.overs}-over match`;
@@ -158,47 +213,55 @@ function render() {
     ...(inn?.log ?? []).slice(-6).map((b) => el('span', b, b === 'W' ? 'wicket' : ''))
   );
 
+  // During the reveal show who just played, not who is up next.
+  const batter = phase === 'ballReveal' ? reveal.batter : state.batter;
+  const bowler = phase === 'ballReveal' ? reveal.bowler : state.bowler;
+  const onField = (phase === 'play' || phase === 'ballReveal') && inn;
+  $('crease').hidden = !onField;
+  if (onField) {
+    $('crease').textContent = `🏏 ${nameOf(batter)} ${inn.scores[batter] ?? 0}  ·  🔴 ${nameOf(bowler)}`;
+  }
+
   const timed = ['tossCall', 'tossPick', 'choose', 'play'].includes(phase);
   if (fresh) startTimer(timed ? state.timeLeft : 0);
 
   let head = '';
   let sub = '';
   let choices = [];
-  let showTiles = false;
   let hands = null;
+  const canPick = pickers.includes(you);
   $('coin').hidden = phase !== 'tossCall' && phase !== 'tossPick';
 
   if (phase === 'tossCall') {
-    const mine = state.tossCaller === you;
-    head = mine ? 'Toss: call odd or even' : `${opponent} is calling the toss…`;
+    const mine = state.caller === you;
+    head = mine ? 'Toss: call odd or even' : `${nameOf(state.caller)} is calling the toss…`;
     if (mine) choices = [['Odd', { type: 'call', parity: 'odd' }], ['Even', { type: 'call', parity: 'even' }]];
   } else if (phase === 'tossPick') {
-    const mine = state.tossCaller === you ? state.parity : state.parity === 'odd' ? 'even' : 'odd';
-    head = `You are ${mine.toUpperCase()}. Pick a number`;
-    sub = state.myPick ? `Waiting for ${opponent}…` : 'The sum of both numbers decides the toss';
-    showTiles = true;
+    const side = state.tossTeam === myTeam ? state.parity : state.parity === 'odd' ? 'even' : 'odd';
+    head = canPick ? `You are ${side.toUpperCase()}. Pick a number` : `Your team is ${side.toUpperCase()}`;
+    sub = !canPick ? 'The captains are tossing' : state.myPick ? 'Waiting for the other captain…' : 'The sum of both numbers decides the toss';
   } else if (phase === 'tossReveal') {
-    const r = state.reveal;
-    head = r.winner === you ? 'You won the toss! 🎉' : `${opponent} won the toss`;
-    sub = `${r.picks[you]} + ${r.picks[them]} = ${r.sum} (${r.parity})`;
-    hands = [r.picks[you], r.picks[them]];
+    head = reveal.winner === myTeam ? 'Your team won the toss! 🎉' : `Team ${TEAMS[reveal.winner]} won the toss`;
+    sub = `${reveal.picks[myTeam]} + ${reveal.picks[theirTeam]} = ${reveal.sum} (${reveal.parity})`;
+    hands = [[reveal.picks[myTeam], 'Your team'], [reveal.picks[theirTeam], 'Them']];
     if (fresh) sound.play('toss');
   } else if (phase === 'choose') {
-    const mine = state.tossWinner === you;
-    head = mine ? 'Bat or bowl first?' : `${opponent} is choosing…`;
+    const mine = state.chooser === you;
+    head = mine ? 'Bat or bowl first?' : `${nameOf(state.chooser)} is choosing…`;
     if (mine) choices = [['🏏 Bat', { type: 'choose', decision: 'bat' }], ['🔴 Bowl', { type: 'choose', decision: 'bowl' }]];
   } else if (phase === 'play') {
-    head = inn.batter === you ? 'You are batting' : 'You are bowling';
-    sub = state.myPick
-      ? `Waiting for ${opponent}…`
-      : inn.batter === you ? 'Pick your shot!' : 'Match their number to get them out!';
-    showTiles = true;
+    if (!canPick) {
+      head = '👀 You are spectating';
+      sub = inn.team === myTeam ? 'Your turn to bat is coming' : 'Wait for your over';
+    } else {
+      head = batter === you ? 'You are batting' : 'You are bowling';
+      sub = state.myPick
+        ? 'Waiting for the other player…'
+        : batter === you ? 'Pick your shot!' : 'Match their number to get them out!';
+    }
   } else if (phase === 'ballReveal') {
-    const r = state.reveal;
-    const batting = inn.batter === you;
-    const mine = batting ? r.bat : r.bowl;
-    const theirs = batting ? r.bowl : r.bat;
-    hands = [mine ?? '⏱', theirs ?? '⏱'];
+    const r = reveal;
+    hands = [[r.bat ?? '⏱', `🏏 ${nameOf(r.batter)}`], [r.bowl ?? '⏱', `🔴 ${nameOf(r.bowler)}`]];
     head = r.outcome === 'runs'
       ? `${r.runs} run${r.runs > 1 ? 's' : ''}!`
       : r.outcome === 'runout' ? 'RUN OUT!' : 'OUT!';
@@ -217,41 +280,54 @@ function render() {
     }
   } else if (phase === 'break') {
     head = 'Innings break';
-    sub = inn.batter === you
-      ? `${opponent} needs ${inn.runs + 1} to win. You bowl next.`
-      : `You need ${inn.runs + 1} to win. You bat next.`;
+    sub = inn.team === myTeam
+      ? `They need ${inn.runs + 1} to win. Your team bowls next.`
+      : `You need ${inn.runs + 1} to win. Your team bats next.`;
   }
 
   $('headline').textContent = head;
   $('subline').textContent = sub;
   buttons(choices);
-  tiles(showTiles);
+  // Spectators get no number tiles.
+  tiles(canPick);
   $('hands').hidden = !hands;
   if (hands) {
-    $('myHand').textContent = hands[0];
-    $('theirHand').textContent = hands[1];
-    $('theirName').textContent = opponent;
+    [['leftHand', 'leftName'], ['rightHand', 'rightName']].forEach(([hand, name], i) => {
+      $(hand).textContent = hands[i][0];
+      $(name).textContent = hands[i][1];
+    });
   }
 }
 
-function renderResult(fresh, opponent) {
-  const { result, you, players, rematch } = state;
-  const them = 1 - you;
+function renderResult(fresh) {
+  const { result, you, players } = state;
+  const myTeam = players[you].team;
   show('result');
-  const won = result.winner === you;
+  const won = result.winner === myTeam;
   const tie = result.winner === null;
+  const solo = players.length === 2;
   $('trophy').textContent = tie ? '🤝' : won ? '🏆' : '🏏';
-  $('resultTitle').textContent = tie ? "It's a tie!" : won ? 'You win!' : `${opponent} wins`;
+  $('resultTitle').textContent = tie
+    ? "It's a tie!"
+    : solo
+      ? won ? 'You win!' : `${players[1 - you].name} wins`
+      : won ? 'Your team wins!' : `Team ${TEAMS[result.winner]} wins`;
+  const total = (team) => inningsOf(team)?.runs ?? 0;
   $('resultDetail').textContent = result.reason === 'left'
-    ? (won ? `${opponent} left the match.` : 'You left the match.')
-    : `You ${scoreOf(you)?.runs ?? 0} · ${opponent} ${scoreOf(them)?.runs ?? 0}`;
+    ? (won ? 'The other side left the match.' : 'Your side left the match.')
+    : `${TEAMS[0]} ${total(0)} · ${TEAMS[1]} ${total(1)}`;
+  $('scorecard').replaceChildren(
+    ...players.map((p, i) => el('li', `${TEAMS[p.team]} · ${p.name}: ${inningsOf(p.team)?.scores[i] ?? 0}${p.gone ? ' (left)' : ''}`))
+  );
 
+  const here = players.filter((p) => !p.gone);
+  const ready = here.filter((p) => p.wantsRematch).length;
   const button = $('rematchBtn');
-  button.hidden = players[them].gone;
-  button.disabled = rematch[you];
-  button.textContent = rematch[you]
-    ? `Waiting for ${opponent}…`
-    : rematch[them] ? `${opponent} wants a rematch. Accept` : 'Rematch';
+  button.hidden = ![0, 1].every((t) => here.some((p) => p.team === t));
+  button.disabled = players[you].wantsRematch;
+  button.textContent = players[you].wantsRematch
+    ? `Waiting for others (${ready}/${here.length})`
+    : ready ? `Rematch (${ready}/${here.length} ready)` : 'Rematch';
 
   if (fresh) {
     if (won) celebrate('Winner! 🎉', 'runs');
@@ -300,8 +376,18 @@ const myName = () => {
 };
 
 $('name').value = localStorage.getItem('name') ?? '';
-$('createBtn').onclick = () =>
-  send({ type: 'create', name: myName(), overs: Number(document.querySelector('[name=overs]:checked').value) });
+$('createBtn').onclick = () => send({ type: 'create', name: myName() });
+$('startBtn').onclick = () => send({ type: 'start' });
+for (const b of document.querySelectorAll('.join')) {
+  b.onclick = () => send({ type: 'team', team: Number(b.dataset.team) });
+}
+$('chatForm').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('chatInput').value.trim();
+  if (!text) return;
+  send({ type: 'chat', text });
+  $('chatInput').value = '';
+};
 $('joinForm').onsubmit = (e) => {
   e.preventDefault();
   const code = $('code').value.trim();
